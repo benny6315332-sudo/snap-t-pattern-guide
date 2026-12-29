@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Snap-T 花色圖鑑</title>
-<meta name="description" content="Patagonia Snap-T 印花圖鑑：101 種有照片的花色和 22 種文字紀錄，可以用名稱、別名、年代和圖案搜尋，並排比較，每筆都標明名稱來源。">
-<meta name="claude:search" content="Patagonia Snap-T 花色圖鑑。101 種有照片的印花依年代排成布樣牆，另有 22 種文字紀錄。可用名稱、別名、年份、色碼搜尋，依年代、圖案、名稱來源篩選，最多四種並排比較。每筆標明官方、零售商或收藏圈名稱，附判斷年代的方法和重複整併紀錄。">
+<meta name="description" content="Patagonia Snap-T 印花圖鑑：101 種有照片的花色和 37 種文字紀錄，可以用名稱、別名、年代和圖案搜尋，並排比較，每筆都標明名稱來源。">
+<meta name="claude:search" content="Patagonia Snap-T 花色圖鑑。101 種有照片的印花依年代排成布樣牆，另有 37 種文字紀錄。可用名稱、別名、年份、色碼搜尋，依年代、圖案、名稱來源篩選，最多四種並排比較。每筆標明官方、零售商或收藏圈名稱，附判斷年代的方法和重複整併紀錄。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -21,7 +21,7 @@
     <nav aria-label="本頁內容">
       <a href="#date">判斷年代</a>
       <a href="#records">沒有照片的紀錄</a>
-      <a href="#cleanup">整併與待查</a>
+      <a href="#cleanup">更新與待查</a>
       <a href="#credits">出處</a>
     </nav>
   </div>
@@ -59,16 +59,18 @@
 
   <section id="records" class="part">
     <h2>有名稱，還沒有照片</h2>
-    <p class="lead">這些名稱出現在 Patagonia 官網、官方二手站 Worn Wear 或零售商的配色清單。照片授權不明，所以只放文字和連結，也會跟著上面的搜尋和篩選變動。</p>
+    <p class="lead">這些名稱出現在 Patagonia 官網、官方二手站 Worn Wear 或零售商的配色清單，少數只有二手賣家這樣寫，每筆都有標示。照片授權不明，所以只放文字和連結，也會跟著上面的搜尋和篩選變動。</p>
     <div id="rec"></div>
   </section>
 
   <section id="trust" class="part">
     <h2>名稱來源怎麼分</h2>
     <dl class="trust-list">
-      <div><dt><b class="tag o">官方名稱</b></dt><dd>出現在 Patagonia 官網或 Worn Wear</dd></div>
+      <div><dt><b class="tag o">官方名稱</b></dt><dd>出現在 Patagonia 官網或 Worn Wear。連結標「舊頁」的，是依搜尋引擎收錄的內容核對</dd></div>
       <div><dt><b class="tag r">零售商名稱</b></dt><dd>當年的店家用這個名字賣</dd></div>
       <div><dt><b class="tag c">收藏圈名稱</b></dt><dd>收藏網站或古著店的叫法，還沒對到官方頁面</dd></div>
+      <div><dt><b class="tag s">賣家宣稱，未核實</b></dt><dd>名稱只有二手賣家這樣寫，沒有可核對的官方或零售頁</dd></div>
+      <div><dt><b class="tag i">只見索引摘要</b></dt><dd>只在搜尋引擎收錄的文字裡看過，原頁已失效</dd></div>
       <div><dt><b class="tag q">推測，待確認</b></dt><dd>名稱或款式有疑點</dd></div>
       <div><dt><b class="tag u">名稱待查</b></dt><dd>有照片，還查不到名字</dd></div>
     </dl>
@@ -107,7 +109,7 @@
   </section>
 
   <section id="cleanup" class="part">
-    <h2>整併與待查</h2>
+    <h2>更新與待查</h2>
     <div id="clean"></div>
   </section>
 
@@ -115,7 +117,7 @@
     <h2>出處</h2>
     <div class="cols">
       <div><h3>照片</h3><p>這些照片都沒有取得授權，只在私人整理時使用。公開或匯出給別人前，要逐張取得同意，或換成自己拍的照片。照片版權屬於原拍攝者。</p><ul id="cr" class="src"></ul></div>
-      <div><h3>資料</h3><p>2026 年 12 月 29 日查核時，Patagonia 官網和 Worn Wear 正在維護，頁面打不開，官方名稱是依搜尋引擎收錄的頁面內容核對。</p><ul id="sr" class="src"></ul>
+      <div><h3>資料</h3><p>2026 年 12 月 29 日查核時，Patagonia 官網和 Worn Wear 正在維護，頁面打不開，官方名稱是依搜尋引擎收錄的頁面內容核對。Worn Wear 的舊商品網址現在都會轉到 Worn Wear 首頁，不能用來核對名稱，頁面上都有標示。</p><ul id="sr" class="src"></ul>
       <p>圖案分類是依照片和說明整理的，方便查找，不是官方分類。</p></div>
     </div>
     <p class="fine">個人整理，非 Patagonia 官方頁面。Patagonia 的 <span class="nb">Snap-T</span> 從 1985 年賣到現在。年份以洗標、古著店或賣家標示為準，不確定的都有註明。</p>

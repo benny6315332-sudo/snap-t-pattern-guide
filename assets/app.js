@@ -2,14 +2,15 @@
 'use strict';
 const D = window.SNAPT, $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const TRUST = {o: '官方名稱', r: '零售商名稱', c: '收藏圈名稱', q: '推測，待確認', u: '名稱待查'};
+const TRUST = {o: '官方名稱', r: '零售商名稱', c: '收藏圈名稱', s: '賣家宣稱，未核實', i: '只見索引摘要', q: '推測，待確認', u: '名稱待查'};
 const MOTIF = {leaf: '樹葉和花草', animal: '動物', land: '山水風景', weave: '織紋和圖騰', check: '格子和條紋', blur: '迷彩和暈染'};
 const EN = {leaf: 'leaf leaves flower floral 葉子 花', animal: 'animal bird fish 鳥 魚', land: 'mountain landscape water 山 水', weave: 'geometric tribal aztec 幾何', check: 'stripe plaid check 條紋 格紋', blur: 'camo tie dye 迷彩 暈染'};
 const ERA = [['90', '2011 年以前', 0, 2011], ['12', '2012–2015', 2012, 2015], ['16', '2016–2019', 2016, 2019], ['20', '2020 年以後', 2020, 9998], ['?', '年份待查', 0, 0]];
 const OLD = {plaid: 'snowbeam', unknown: 'valley', more: 'records'}; // 舊版連結
 const by = new Map(D.prints.map(p => [p.id, p]));
 const tag = k => `<b class="tag ${k}">${TRUST[k]}</b>`;
-const links = a => a.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<span class="vh">（開新分頁）</span></a>`);
+const GONE = /^https:\/\/wornwear\.patagonia\.com\//; // 舊商品網址全部轉到 Worn Wear 首頁
+const links = a => a.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<span class="vh">（開新分頁）</span></a>${GONE.test(u) ? '<span class="gone">（舊頁，現在轉到首頁）</span>' : ''}`);
 const sub = p => [p.zh, p.years].filter(Boolean).join('，');
 const alt = (p, f) => `${p.name}，${f.color}。${f.note}`;
 
@@ -29,8 +30,8 @@ function index(x) {
   const shots = (x.photos || []).map(f => f.color + ' ' + f.note).join(' ');
   x.f = [
     ['name', '', [x.name]], ['zh', '', [x.zh || '']], ['alias', '別名', x.aliases || []],
-    ['color', '配色', [...new Set((x.photos || []).map(f => f.color))].concat(x.colors ? x.colors.split('、') : [])],
-    ['text', '說明', [x.desc, x.note, x.years || '', x.line || '', shots, TRUST[x.trust], ...x.motifs.map(m => MOTIF[m] + ' ' + EN[m])]]
+    ['color', '配色', [...new Set((x.photos || []).map(f => f.color))].concat(x.colors ? x.colors.split('、') : [], (x.more || []).map(m => m[0]))],
+    ['text', '說明', [x.desc, x.note, x.claim || '', x.years || '', x.line || '', x.added ? '新增 ' + x.added : '', shots, TRUST[x.trust], ...x.motifs.map(m => MOTIF[m] + ' ' + EN[m])]]
   ].map(([k, l, v]) => ({k, l, v, n: v.map(norm), s: v.map(squash)}));
   x.words = [x.name, ...(x.aliases || [])].flatMap(s => norm(s).split(/[^a-z0-9]+/)).filter(w => w.length > 3);
 }
@@ -46,9 +47,9 @@ function score(x, q) {
   const full = squash(q); if (!full) return {s: 1};
   const one = (t, loose) => {
     let m;
-    if ((m = t.match(/^((?:19|20)\d\d)年?$/))) return x.ys.includes(+m[1]) ? {s: 40} : null;
+    if ((m = t.match(/^((?:19|20)\d\d)年?$/))) return x.ys.includes(+m[1]) ? {s: 40} : x.claim?.includes(m[1]) ? {s: 5} : null;
     if ((m = t.match(/^((?:19|20)?\d0)(?:年代|s)$/))) { const d = +(m[1].length === 2 ? (m[1] > 50 ? '19' : '20') + m[1] : m[1]); return x.ys.some(y => y >= d && y < d + 10) ? {s: 40} : null; }
-    if ((m = t.match(/^(fa|f|sp|s)(\d\d)$/))) { const y = (m[2] > 50 ? 1900 : 2000) + +m[2]; const h = m[1][0] === 'f' ? '秋' : '春'; return x.ys.includes(y) && (x.years ?? x.desc).includes(h) ? {s: 40} : null; }
+    if ((m = t.match(/^(fa|f|sp|s)(\d\d)$/))) { const y = (m[2] > 50 ? 1900 : 2000) + +m[2]; const h = m[1][0] === 'f' ? '秋' : '春'; return x.ys.includes(y) && (x.years ?? x.desc).includes(h) ? {s: 40} : x.claim?.includes(y + ' ' + h) ? {s: 5} : null; }
     let best = null;
     for (const f of x.f) f.s.forEach((v, i) => {
       if (!v || !v.includes(t)) return;
@@ -101,7 +102,7 @@ function render() {
   $('count').innerHTML = any ? `<b>${hit.length + rec.length}</b> 筆符合：有照片 ${hit.length} 種，只有名稱 ${rec.length} 種${loose ? '。沒有完全相同的字，這些是拼字相近的結果' : ''}` : `<b>${D.prints.length}</b> 種有照片的花色，另有 ${D.records.length} 種只有名稱`;
   $('reset').hidden = !any;
   const lines = [...new Set(D.records.map(r => r.line))];
-  $('rec').innerHTML = rec.length ? lines.map(l => { const v = rec.filter(o => o.x.line === l); return v.length ? `<h3>${esc(l)}</h3><ul class="rec">${v.map(({x}) => `<li><h4>${esc(x.name)}</h4><p>${esc(x.colors)}</p><p>${esc(x.desc)}</p>${x.note ? `<p>${esc(x.note)}</p>` : ''}<p class="f">${tag(x.trust)}${links(x.links).join('、')}</p></li>`).join('')}</ul>` : ''; }).join('') : `<p class="lead">目前的條件沒有符合的文字紀錄。全部共 ${D.records.length} 筆，清除條件就會出現。</p>`;
+  $('rec').innerHTML = rec.length ? lines.map(l => { const v = rec.filter(o => o.x.line === l); return v.length ? `<h3>${esc(l)}</h3><ul class="rec">${v.map(({x}) => `<li><h4>${esc(x.name)}</h4><p>${esc(x.colors)}</p><p>${esc(x.desc)}</p>${x.more ? `<p>其他配色：${links(x.more).join('、')}</p>` : ''}${x.aliases?.length ? `<p>別名：${x.aliases.map(esc).join('、')}</p>` : ''}${x.claim ? `<p class="claim">${esc(x.claim)}</p>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}<p class="f">${tag(x.trust)}${links(x.links).join('、') || '沒有可核對的頁面'}</p>${x.unread ? `<p class="f">未能打開核對：${links(x.unread).join('、')}</p>` : ''}${x.dead ? `<p class="f">已失效，不能用來核對：${links(x.dead).join('、')}</p>` : ''}${x.added ? `<p class="added">${x.added} 新增</p>` : ''}</li>`).join('')}</ul>` : ''; }).join('') : `<p class="lead">目前的條件沒有符合的文字紀錄。全部共 ${D.records.length} 筆，清除條件就會出現。</p>`;
   const on = new Set(shown); document.querySelectorAll('.sw').forEach(e => e.classList.toggle('off', any && !on.has(e.dataset.open)));
   // 每個選項後面的數字，是在其他條件不變時會有幾筆
   const pool = k => [...a, ...b].filter(o => pass(o.x, k)).map(o => o.x);
@@ -143,6 +144,7 @@ function detail(id, pic = 0) {
 <div class="dact">${snap(p, 1)}<button type="button" data-copy="${p.id}">複製連結</button></div>
 <dl class="dl"><div><dt>名稱來源</dt><dd>${tag(p.trust)}${p.note ? `<p>${esc(p.note)}</p>` : ''}${p.links.length ? `<div class="links">${links(p.links).join('')}</div>` : ''}</dd></div>
 ${p.aliases.length ? `<div><dt>別名和色碼</dt><dd>${p.aliases.map(esc).join('、')}</dd></div>` : ''}
+${p.more ? `<div><dt>其他配色</dt><dd><p>圖鑑沒有照片。標「舊頁」的只見搜尋引擎收錄的摘要，待核實。</p><div class="links">${links(p.more).join('')}</div></dd></div>` : ''}
 <div><dt>圖案</dt><dd>${p.motifs.map(m => MOTIF[m]).join('、')}</dd></div><div><dt>分類</dt><dd>${esc(p.group)}</dd></div>
 ${p.confuse.length ? `<div><dt>容易混淆</dt><dd><ul class="conf">${p.confuse.map(([o, w]) => `<li>${esc(w)}<br><button type="button" data-pair="${p.id} ${o}">跟 ${esc(by.get(o).name)} 比較</button></li>`).join('')}</ul></dd></div>` : ''}
 <div><dt>照片</dt><dd>版權屬於原拍攝者，尚未取得授權。<a href="#credits" data-leave>看照片出處</a></dd></div></dl></div></div>`;
@@ -207,7 +209,12 @@ $('cr').innerHTML = D.credits.map(c => `<li>${esc(c[0])}：${links([[c[2], c[1]]
 $('sr').innerHTML = D.sources.map(c => `<li>${esc(c[0])}：${links([[c[2], c[1]]])[0]}</li>`).join('');
 const C = D.cleanup, row = (t, k) => `<tr><th scope="row">${t}</th><td>${C.before[k]}</td><td>${C.after[k]}</td></tr>`;
 const did = m => `<li><b>${esc(m.from)}</b> 併入 <button type="button" class="go" data-open="${m.to}">${esc(by.get(m.to).name)}</button><p>${esc(m.why)}</p><div class="links">${links(m.links).join('')}</div></li>`;
-$('clean').innerHTML = `<table class="nums"><thead><tr><th scope="col">條目</th><th scope="col">整併前</th><th scope="col">整併後</th></tr></thead><tbody>${row('有照片', 'photo')}${row('只有名稱', 'record')}${row('合計', 'total')}</tbody></table>
+const P = C.update, fresh = D.records.filter(r => r.added === P.date), up = (t, k) => `<tr><th scope="row">${t}</th><td>${P.before[k]}</td><td>${P.after[k]}</td></tr>`;
+$('clean').innerHTML = `<h3>2026 年 12 月 29 日查漏</h3><table class="nums"><thead><tr><th scope="col">條目</th><th scope="col">更新前</th><th scope="col">更新後</th></tr></thead><tbody>${up('有照片', 'photo')}${up('只有名稱', 'record')}${up('合計', 'total')}</tbody></table>
+<p class="lead">新增 ${fresh.length} 種只有名稱的花色，另外替舊花色補上 ${P.colorways} 個配色，配色不算新花色。照片沒有公開使用權，所以都只放文字和連結。這 ${fresh.length} 種都沒有核實過的年季，年份篩選一律歸在「年份待查」。</p><p class="lead">名稱來源：${['o', 'r', 's', 'i'].map(k => `${TRUST[k]} ${fresh.filter(r => r.trust === k).length} 種`).join('、')}。</p>
+<div class="cols"><div><h3>新增，已用照片比對過</h3><ul class="cl">${fresh.filter(r => r.seen).map(r => `<li><b>${esc(r.name)}</b><p>${esc(r.note)}</p></li>`).join('')}</ul></div>
+<div><h3>新增，還沒看到照片</h3><p>這 ${fresh.filter(r => !r.seen).length} 種只比對了名稱、別名和配色：${fresh.filter(r => !r.seen).map(r => esc(r.name)).join('、')}。</p><h3>查到但沒有加入</h3><ul class="cl">${P.held.map(m => `<li><b>${esc(m.a)}</b><p>${esc(m.why)}</p><div class="links">${links(m.links).join('')}</div></li>`).join('')}</ul></div></div>
+<h3>上一次重複整併</h3><table class="nums"><thead><tr><th scope="col">條目</th><th scope="col">整併前</th><th scope="col">整併後</th></tr></thead><tbody>${row('有照片', 'photo')}${row('只有名稱', 'record')}${row('合計', 'total')}</tbody></table>
 <div class="cols"><div><h3>確認同款，已合併</h3><ul class="cl">${C.merged.map(did).join('')}</ul><h3>確認正名</h3><ul class="cl">${C.renamed.map(m => did(m).replace(' 併入 ', ' 改用 ')).join('')}</ul></div>
 <div><h3>疑似重複，證據不足</h3><ul class="cl">${C.suspects.map(m => `<li><b>${esc(m.a)}</b>${m.b ? ` 和 <b>${esc(m.b)}</b>` : ''}<p>${esc(m.why)}</p></li>`).join('')}</ul></div></div>
 <h3>只比對了名稱的紀錄</h3><p class="lead">這 ${C.unseen.length} 種名稱都不重複，但還沒看到照片，不能排除跟某個收藏圈名稱是同一款：${C.unseen.map(esc).join('、')}。</p>`;
